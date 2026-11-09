@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Phone, Mail, MapPin, Menu, X, ChevronDown, GraduationCap } from 'lucide-react';
 
@@ -53,15 +54,21 @@ export default function Navbar({ menus, settings }: { menus: MenuItem[]; setting
         <div className="max-w-7xl mx-auto px-4 sm:px-8 flex items-center justify-between h-20">
           {/* Logo & Identity */}
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-12 h-12 bg-emerald-700 text-white rounded-xl flex items-center justify-center font-bold text-xl shadow-lg shadow-emerald-700/20 group-hover:scale-105 transition">
-              <GraduationCap className="w-7 h-7 text-amber-300" />
+            <div className="relative w-15 h-15 rounded-xl overflow-hidden shadow-lg shadow-emerald-700/20 group-hover:scale-105 transition">
+              <Image
+                src="/logo.png"
+                alt="Logo Sekolah"
+                fill
+                className="object-contain"
+                priority
+              />
             </div>
             <div>
               <span className="block font-black text-slate-800 text-lg leading-tight tracking-tight">
                 {settings?.school_name || 'MTsN 3 NATUNA'}
               </span>
               <span className="block text-xs font-semibold text-emerald-700 tracking-wider uppercase">
-                Ikhlas Beramal • Unggul • Islami
+                Unggul • Islami • Berprestasi
               </span>
             </div>
           </Link>

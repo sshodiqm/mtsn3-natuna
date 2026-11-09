@@ -69,7 +69,7 @@ export default function StatsSection() {
             <p className="text-2xl font-extrabold text-slate-800">
               <AnimatedCounter value={12} />
             </p>
-            <p className="text-xs text-slate-500 font-medium">Rombongan Belajar</p>
+            <p className="text-xs text-slate-500 font-medium">Ekstrakurikuler</p>
           </div>
         </div>
 
