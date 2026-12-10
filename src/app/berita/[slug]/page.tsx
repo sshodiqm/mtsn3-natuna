@@ -23,6 +23,8 @@ export default async function DetailBeritaPage({ params }: { params: Promise<{ s
     notFound();
   }
 
+  const cleanContent = post.content ? post.content.replace(/&nbsp;/g, ' ') : '';
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-800">
       <Navbar menus={menus || []} settings={settings} />
@@ -67,8 +69,8 @@ export default async function DetailBeritaPage({ params }: { params: Promise<{ s
 
         {/* Konten Artikel (Dengan Pemutus Kata Otomatis & Penataan HTML React Quill) */}
         <article
-          className="bg-white p-6 sm:p-10 rounded-3xl border border-slate-200/80 shadow-sm text-slate-800 text-sm sm:text-base leading-relaxed font-sans break-words overflow-hidden [&>p]:mb-4 [&>h2]:text-2xl [&>h2]:font-bold [&>h2]:mt-6 [&>h2]:mb-3 [&>h3]:text-xl [&>h3]:font-semibold [&>h3]:mt-4 [&>h3]:mb-2 [&>ul]:list-disc [&>ul]:ml-6 [&>ol]:list-decimal [&>ol]:ml-6 [&>a]:text-emerald-600 [&>a]:underline [&>img]:rounded-xl [&>img]:mx-auto [&>img]:my-4"
-          dangerouslySetInnerHTML={{ __html: post.content }}
+          className="bg-white p-6 sm:p-10 rounded-3xl border border-slate-200/80 shadow-sm text-slate-800 text-sm sm:text-base leading-relaxed font-sans w-full [&>p]:mb-4 [&>h2]:text-2xl [&>h2]:font-bold [&>h2]:mt-6 [&>h2]:mb-3 [&>h3]:text-xl [&>h3]:font-semibold [&>h3]:mt-4 [&>h3]:mb-2 [&>ul]:list-disc [&>ul]:ml-6 [&>ol]:list-decimal [&>ol]:ml-6 [&>a]:text-emerald-600 [&>a]:underline [&>img]:rounded-xl [&>img]:mx-auto [&>img]:my-4"
+          dangerouslySetInnerHTML={{ __html: cleanContent }}
         />
       </main>
 

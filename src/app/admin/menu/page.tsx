@@ -2,7 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Plus, Trash2, Edit2, ArrowUp, ArrowDown, Save, X, Menu as MenuIcon, Loader2, CornerDownRight } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  Edit2,
+  ArrowUp,
+  ArrowDown,
+  Save,
+  X,
+  Menu as MenuIcon,
+  Loader2,
+  CornerDownRight,
+  Image as ImageIcon,
+} from 'lucide-react';
 import RichTextEditor from '@/components/RichTextEditor';
 
 interface MenuItem {
@@ -10,6 +22,8 @@ interface MenuItem {
   title: string;
   url: string;
   slug?: string | null;
+  subtitle?: string | null;
+  banner_url?: string | null;
   content?: string | null;
   parent_id: string | null;
   order_index: number;
@@ -20,6 +34,7 @@ export default function MenuBuilderPage() {
   const [menus, setMenus] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -27,6 +42,8 @@ export default function MenuBuilderPage() {
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const [slug, setSlug] = useState('');
+  const [subtitle, setSubtitle] = useState('');
+  const [bannerUrl, setBannerUrl] = useState('');
   const [content, setContent] = useState('');
   const [parentId, setParentId] = useState<string>('');
   const [orderIndex, setOrderIndex] = useState(0);
@@ -64,6 +81,33 @@ export default function MenuBuilderPage() {
     }
   };
 
+  // Upload Gambar Header Banner (Maksimal 1 MB)
+  const handleBannerUpload = async (file: File) => {
+    const MAX_SIZE_BYTES = 1 * 1024 * 1024; // 1 MB
+    if (file.size > MAX_SIZE_BYTES) {
+      alert('⚠️ Ukuran gambar banner terlalu besar! Maksimal ukuran file adalah 1 MB.');
+      return;
+    }
+
+    setUploadingBanner(true);
+    const fileExt = file.name.split('.').pop();
+    const fileName = `menu-banner-${Date.now()}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('school-assets')
+      .upload(fileName, file);
+
+    if (uploadError) {
+      alert(`Gagal mengunggah gambar banner: ${uploadError.message}`);
+      setUploadingBanner(false);
+      return;
+    }
+
+    const { data } = supabase.storage.from('school-assets').getPublicUrl(fileName);
+    setBannerUrl(data.publicUrl);
+    setUploadingBanner(false);
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -75,6 +119,8 @@ export default function MenuBuilderPage() {
       title,
       url: finalUrl,
       slug: finalSlug,
+      subtitle: subtitle.trim() || null,
+      banner_url: bannerUrl || null,
       content,
       parent_id: parentId === '' ? null : parentId,
       order_index: Number(orderIndex) || menus.length + 1,
@@ -104,6 +150,8 @@ export default function MenuBuilderPage() {
     setTitle(menu.title);
     setUrl(menu.url);
     setSlug(menu.slug || '');
+    setSubtitle(menu.subtitle || '');
+    setBannerUrl(menu.banner_url || '');
     setContent(menu.content || '');
     setParentId(menu.parent_id || '');
     setOrderIndex(menu.order_index);
@@ -129,6 +177,8 @@ export default function MenuBuilderPage() {
     setTitle('');
     setUrl('');
     setSlug('');
+    setSubtitle('');
+    setBannerUrl('');
     setContent('');
     setParentId('');
     setOrderIndex(0);
@@ -149,7 +199,7 @@ export default function MenuBuilderPage() {
               <MenuIcon className="w-7 h-7 text-emerald-600" /> Kelola Navbar & Menu
             </h1>
             <p className="text-slate-500 text-sm mt-1">
-              Atur menu navigasi utama, submenu, beserta isi konten halaman dinamisnya.
+              Atur menu navigasi utama, submenu, header banner, beserta isi konten halaman dinamisnya.
             </p>
           </div>
           <button
@@ -262,7 +312,7 @@ export default function MenuBuilderPage() {
       {/* Modal Form Tambah/Edit Menu */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-xl max-w-3xl w-full p-6 shadow-xl my-8">
+          <div className="bg-white rounded-xl max-w-3xl w-full p-6 shadow-xl my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4 border-b pb-3">
               <h3 className="font-bold text-lg text-slate-800">
                 {editingId ? 'Edit Menu / Halaman' : 'Tambah Menu / Halaman Baru'}
@@ -275,7 +325,7 @@ export default function MenuBuilderPage() {
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Nama Menu</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Nama Menu / Judul Halaman</label>
                   <input
                     type="text"
                     required
@@ -333,22 +383,82 @@ export default function MenuBuilderPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Urutan (Order Index)</label>
-                <input
-                  type="number"
-                  value={orderIndex}
-                  onChange={(e) => setOrderIndex(Number(e.target.value))}
-                  placeholder="1, 2, 3..."
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none text-slate-800"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    Subjudul Banner Halaman (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={subtitle}
+                    onChange={(e) => setSubtitle(e.target.value)}
+                    placeholder="Contoh: Mengenal perjalanan sejarah dan perkembangan MTsN 3 Natuna"
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none text-slate-800"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Urutan (Order Index)</label>
+                  <input
+                    type="number"
+                    value={orderIndex}
+                    onChange={(e) => setOrderIndex(Number(e.target.value))}
+                    placeholder="1, 2, 3..."
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none text-slate-800"
+                  />
+                </div>
+              </div>
+
+              {/* Unggah Gambar Latar Header Khusus Halaman */}
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                <label className="block text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                  <ImageIcon className="w-4 h-4 text-emerald-600" /> Gambar Latar Header Halaman (Opsional, Maks. 1 MB)
+                </label>
+                <div className="flex flex-wrap items-center gap-4">
+                  {bannerUrl && (
+                    <div className="relative group">
+                      <img
+                        src={bannerUrl}
+                        alt="Preview Banner"
+                        className="w-32 h-16 object-cover rounded-md border border-slate-300"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setBannerUrl('')}
+                        className="mt-1 text-xs text-red-600 hover:underline block"
+                      >
+                        Hapus Gambar
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-[200px]">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingBanner}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleBannerUpload(file);
+                      }}
+                      className="text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
+                    />
+                    {uploadingBanner && (
+                      <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Mengunggah gambar...
+                      </p>
+                    )}
+                    <p className="text-xs text-slate-400 mt-1">
+                      Jika dikosongkan, halaman otomatis menggunakan foto utama madrasah sebagai latar belakang header.
+                    </p>
+                  </div>
+                </div>
               </div>
 
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">Isi Konten Halaman (Rich Text)</label>
                 <RichTextEditor value={content} onChange={setContent} />
                 <p className="text-xs text-slate-400 mt-1">
-                  Isi bagian ini jika menu/submenu ditujukan untuk menampilkan halaman bacaan khusus (seperti Sejarah, Visi Misi, atau Profil).
+                  Gunakan format Heading 2 untuk membuat sub-bab dengan aksen garis hijau di sisi kiri.
                 </p>
               </div>
 
@@ -362,8 +472,8 @@ export default function MenuBuilderPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
-                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 flex items-center gap-2"
+                  disabled={saving || uploadingBanner}
+                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 flex items-center gap-2 disabled:opacity-50"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   Simpan Menu & Konten

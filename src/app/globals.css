@@ -125,3 +125,12 @@
     color: #1e293b;
   }
 }
+
+/* Mematikan pemotongan kata bertanda-strip (hyphenation) untuk seluruh komponen artikel */
+article, article * {
+  hyphens: none !important;
+  -webkit-hyphens: none !important;
+  -ms-hyphens: none !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+}
